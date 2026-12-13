@@ -22,7 +22,7 @@ export default function TypeText({
   segments,
   as: Tag = 'span',
   className = '',
-  speed = 20,
+  speed = 52,
   startDelay = 420,
   caret = true,
 }) {
@@ -37,7 +37,13 @@ export default function TypeText({
     let cancelled = false
     let timer = 0
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
-    const step = reduce ? Math.max(4, speed * 0.35) : speed
+    const delayAfter = (char) => {
+      let delay = speed
+      if (/[.!?]/.test(char)) delay += speed * 3.5
+      else if (/[,;:—]/.test(char)) delay += speed * 1.8
+      else if (/\s/.test(char)) delay *= 0.72
+      return reduce ? Math.max(12, delay * 0.5) : delay
+    }
 
     setTyped({ key: runKey, count: 0 })
 
@@ -48,7 +54,7 @@ export default function TypeText({
           if (cancelled) return
           index += 1
           setTyped({ key: runKey, count: index })
-          if (index < total) timer = setTimeout(tick, step)
+          if (index < total) timer = setTimeout(tick, delayAfter(full[index - 1]))
         }
         tick()
       }, startDelay)

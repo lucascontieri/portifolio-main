@@ -104,7 +104,7 @@ export default function Header() {
       <header className={`nav ${scrolled ? 'scrolled' : ''} ${hidden ? 'hidden' : ''} ${open ? 'open' : ''}`}>
         <div className="nav-inner">
           <a href="#top" className="logo" onClick={(e) => go(e, '#top')} aria-label={c.header.home}>
-            LC<span>©</span>
+            <span className="logo-mark" aria-hidden="true"><span className="logo-initials">LC</span><span className="logo-copyright">©</span></span>
           </a>
 
           <nav className="nav-links" aria-label={c.header.mainNav}>

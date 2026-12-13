@@ -1,23 +1,28 @@
-import { LuServer, LuCloud, LuLayoutGrid, LuCodeXml, LuSmartphone, LuBadgeCheck } from 'react-icons/lu'
-import { SiDocker, SiGit } from 'react-icons/si'
+import { useState } from 'react'
 import { profile } from '../data'
 import { useI18n } from '../i18n'
 import SplitText from './SplitText'
 import Reveal from './Reveal'
+import BrandLogo from './BrandLogo'
 
-const ICONS = {
-  server: { Icon: LuServer, color: '#d4ff3f' },
-  cloud: { Icon: LuCloud, color: '#8fb8ff' },
-  docker: { Icon: SiDocker, color: '#2496ed' },
-  layout: { Icon: LuLayoutGrid, color: '#f0a6ca' },
-  code: { Icon: LuCodeXml, color: '#f7df1e' },
-  mobile: { Icon: LuSmartphone, color: '#54c5f8' },
-  git: { Icon: SiGit, color: '#f05032' },
+const COLORS = {
+  server: '#d4ff3f',
+  cloud: '#8fb8ff',
+  docker: '#2496ed',
+  layout: '#f0a6ca',
+  code: '#f7df1e',
+  mobile: '#54c5f8',
+  git: '#f05032',
 }
 
 // Licenças e certificações: destaque das principais + link para o LinkedIn
 export default function Certifications() {
   const { c } = useI18n()
+  const [category, setCategory] = useState('all')
+  const categories = [...new Set(c.certifications.map((cert) => cert.category))]
+  const visibleCertifications = category === 'all'
+    ? c.certifications
+    : c.certifications.filter((cert) => cert.category === category)
 
   return (
     <section id="certificacoes" className="sec certs">
@@ -33,9 +38,21 @@ export default function Certifications() {
         <p className="cert-sub">{c.cert.sub}</p>
       </Reveal>
 
+      <div className="cert-filters" role="group" aria-label={c.cert.filtersLabel}>
+        <button type="button" className={category === 'all' ? 'is-active' : ''} aria-pressed={category === 'all'} onClick={() => setCategory('all')}>
+          {c.cert.filterAll}
+        </button>
+        {categories.map((item) => (
+          <button key={item} type="button" className={category === item ? 'is-active' : ''} aria-pressed={category === item} onClick={() => setCategory(item)}>
+            {item}
+          </button>
+        ))}
+        <span className="cert-filter-count" aria-live="polite">{visibleCertifications.length}</span>
+      </div>
+
       <div className="cert-grid">
-        {c.certifications.map((cert, i) => {
-          const { Icon, color } = ICONS[cert.icon] || { Icon: LuBadgeCheck, color: '#d4ff3f' }
+        {visibleCertifications.map((cert, i) => {
+          const color = COLORS[cert.icon] || '#d4ff3f'
           return (
             <Reveal key={cert.title} delay={(i % 3) * 90}>
               <a
@@ -45,7 +62,7 @@ export default function Certifications() {
                 rel="noreferrer"
                 style={{ '--brand': color }}
               >
-                <span className="cert-icon"><Icon aria-hidden="true" /></span>
+                <span className="cert-icon"><BrandLogo name={cert.issuer} className="cert-brand" /></span>
                 <span className="cert-body">
                   <span className="cert-issuer">{cert.issuer}</span>
                   <h3>{cert.title}</h3>

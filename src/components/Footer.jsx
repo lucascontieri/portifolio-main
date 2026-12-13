@@ -170,8 +170,8 @@ export default function Footer() {
 
         <Reveal delay={100}>
           <div className="footer-bottom">
-            <span>© {year} Lucas Contieri · Contieri Labs</span>
-            <span>{f.rights}</span>
+            <span>{f.powered}</span>
+            <span>© {year} {f.rights}</span>
             <span className="footer-made">{f.made}</span>
           </div>
         </Reveal>

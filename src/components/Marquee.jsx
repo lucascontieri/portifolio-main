@@ -3,7 +3,7 @@ import { useI18n } from '../i18n'
 import { TECH } from '../techIcons'
 
 const REPEAT = 4 // cópias suficientes para telas largas sem emendas
-const BASE = 90 // px/s
+const BASE = 62 // px/s: velocidade mais calma e contínua
 
 // Faixa infinita de logos: base automática, aceleração pelo scroll,
 // fade nas bordas, spotlight no cursor e pausa no hover (React Bits style)
@@ -20,6 +20,7 @@ export default function Marquee({ items }) {
     // Com "reduzir movimento" a faixa continua viva, só que mais devagar
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
     const baseSpeed = reduce ? BASE * 0.55 : BASE
+    const boostFactor = reduce ? 0.45 : 1
 
     let x = 0
     let boost = 0
@@ -71,8 +72,9 @@ export default function Marquee({ items }) {
 
       // Scrollar acelera a faixa; subir a página dá um impulso extra.
       // Ataque rápido e desaceleração gradual, para o efeito durar.
-      const target = Math.min(Math.abs(delta) * 110, 4000) * (delta < 0 ? 1.5 : 1)
-      const ease = target > boost ? Math.min(1, dt * 16) : Math.min(1, dt * 2.6)
+      const target = Math.min(Math.abs(delta) * 32, 1000) * (delta < 0 ? 1.25 : 1) * boostFactor
+      // Damping exponencial mantém a aceleração independente da taxa de quadros.
+      const ease = 1 - Math.exp(-dt * (target > boost ? 10 : 2.4))
       boost += (target - boost) * ease
       if (boost < 0.1) boost = 0
 
@@ -82,7 +84,7 @@ export default function Marquee({ items }) {
           while (x <= -loop) x += loop
           while (x > 0) x -= loop
         }
-        const skew = Math.min(boost * 0.0032, 3)
+        const skew = Math.min(boost * 0.00115, 1.15)
         track.style.transform = `translate3d(${x}px,0,0) skewX(${skew}deg)`
       }
 

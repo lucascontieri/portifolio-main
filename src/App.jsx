@@ -19,6 +19,8 @@ import Repos from './components/Repos'
 import Header from './components/Header'
 import Preloader from './components/Preloader'
 import Footer from './components/Footer'
+import BrandLogo from './components/BrandLogo'
+import Chatbot from './components/Chatbot'
 
 export default function App() {
   const { c, lang } = useI18n()
@@ -156,8 +158,13 @@ export default function App() {
               <Reveal key={`${e.company}-${e.role}`} delay={i * 80} className="row">
                 <span className="when">{e.when}</span>
                 <div className="job">
-                  <h3>{e.role}</h3>
-                  <b>{e.company}</b>
+                  <div className="job-heading">
+                    <BrandLogo name={e.company} />
+                    <div className="job-heading-copy">
+                      <h3>{e.role}</h3>
+                      <b>{e.company}</b>
+                    </div>
+                  </div>
                   <span className="job-meta">{e.meta}{e.location ? ` · ${e.location}` : ''}</span>
                   {e.bullets?.length > 0 && (
                     <ul className="job-list">
@@ -181,8 +188,13 @@ export default function App() {
                     <span className="when">{e.when}</span>
                     <span className="edu-grade">{e.grade}</span>
                   </div>
-                  <h3>{e.degree}</h3>
-                  <b>{e.school}</b>
+                  <div className="edu-heading">
+                    <BrandLogo name={e.school} />
+                    <div>
+                      <h3>{e.degree}</h3>
+                      <b>{e.school}</b>
+                    </div>
+                  </div>
                   <p>{e.detail}</p>
                 </article>
               </Reveal>
@@ -206,6 +218,7 @@ export default function App() {
 
       {/* Footer editorial com CTA, navegação e relógio local */}
       <Footer />
+      <Chatbot />
     </>
   )
 }

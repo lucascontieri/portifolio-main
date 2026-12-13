@@ -8,6 +8,7 @@ import { profile } from '../data'
 
 const KEY = 'gh-repos-v1'
 const TTL = 10 * 60 * 1000 // cache de 10 min (evita rate limit da API do GitHub)
+const INITIAL_LIMIT = 6
 const COLORS = { Java: '#b07219', Dart: '#00B4AB', TypeScript: '#3178c6', JavaScript: '#f1e05a', HTML: '#e34c26', CSS: '#563d7c', Python: '#3572A5', 'C#': '#178600', Shell: '#89e051' }
 
 // Tecnologias conhecidas de repositórios sem tópicos no GitHub
@@ -93,6 +94,8 @@ export default function Repos({ exclude = [] }) {
   const { c, lang } = useI18n()
   const [repos, setRepos] = useState(null)
   const [error, setError] = useState(false)
+  const [filter, setFilter] = useState('featured')
+  const [expanded, setExpanded] = useState(false)
 
   useEffect(() => {
     try {
@@ -114,41 +117,79 @@ export default function Repos({ exclude = [] }) {
   if (error) return <p className="muted">{c.repos.error} <a href={profile.github} target="_blank" rel="noreferrer">{c.repos.openGithub}</a></p>
   if (!repos) return <div className="grid">{[0, 1, 2].map((i) => <div key={i} className="spot skeleton" />)}</div>
 
-  const shown = repos.filter((r) => !exclude.some((e) => r.name.toLowerCase().includes(e)))
+  // Prioriza repositórios com homepage configurada para destacar demos navegáveis.
+  const available = repos
+    .filter((r) => !exclude.some((e) => r.name.toLowerCase().includes(e)))
+    .sort((a, b) => Number(Boolean(b.homepage)) - Number(Boolean(a.homepage)) || new Date(b.pushed_at) - new Date(a.pushed_at))
+  const languages = [...new Set(available.map((r) => r.language).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+  const filtered = filter === 'live'
+    ? available.filter((r) => Boolean(r.homepage))
+    : filter === 'featured'
+      ? available
+      : available.filter((r) => r.language === filter)
+  const shown = expanded ? filtered : filtered.slice(0, INITIAL_LIMIT)
+
+  const selectFilter = (value) => {
+    setFilter(value)
+    setExpanded(false)
+  }
+
   return (
-    <div className="grid">
-      {shown.map((r, i) => {
-        const candidates = [...(TECH_HINTS[r.name] || []), r.language, ...(r.topics || [])].filter(Boolean)
-        const techs = []
-        for (const t of candidates) {
-          const tech = resolveTech(t)
-          if (tech && !techs.some((x) => x.name === tech.name)) techs.push(tech)
-        }
-        return (
-          <Reveal key={r.id} delay={(i % 3) * 100}>
-            <SpotlightCard>
-              {r.homepage && <LivePreview homepage={r.homepage} labels={c.repos} />}
-              <span className="tag">{r.language || c.repos.repo}</span>
-              <h3>{r.name.replace(/[-_]/g, ' ')}</h3>
-              <p>{r.description || c.repos.fallback}</p>
-              {techs.length > 0 && (
-                <ul className="tech-row">
-                  {techs.map((t) => <li key={t.name}><TechIcon name={t.name} /></li>)}
-                </ul>
-              )}
-              <div className="meta">
-                {r.language && <span><i className="dot" style={{ background: COLORS[r.language] || '#888' }} />{r.language}</span>}
-                <span>★ {r.stargazers_count}</span>
-                <span>{new Date(r.pushed_at).toLocaleDateString(lang === 'pt' ? 'pt-BR' : 'en-US', { month: 'short', year: 'numeric' })}</span>
-              </div>
-              <div className="actions">
-                <a href={r.html_url} target="_blank" rel="noreferrer">{c.repos.repoLink}</a>
-                {r.homepage && <a href={r.homepage} target="_blank" rel="noreferrer">{c.repos.demoLink}</a>}
-              </div>
-            </SpotlightCard>
-          </Reveal>
-        )
-      })}
+    <div className="repos-browser">
+      <div className="repo-filters" role="group" aria-label={c.repos.filtersLabel}>
+        <button type="button" className={filter === 'featured' ? 'is-active' : ''} aria-pressed={filter === 'featured'} onClick={() => selectFilter('featured')}>
+          {c.repos.featured}
+        </button>
+        <button type="button" className={filter === 'live' ? 'is-active' : ''} aria-pressed={filter === 'live'} onClick={() => selectFilter('live')}>
+          {c.repos.liveFilter}
+        </button>
+        {languages.map((language) => (
+          <button key={language} type="button" className={filter === language ? 'is-active' : ''} aria-pressed={filter === language} onClick={() => selectFilter(language)}>
+            {language}
+          </button>
+        ))}
+      </div>
+      <p className="repo-count" aria-live="polite">{c.repos.resultCount(filtered.length)}</p>
+      <div className="grid">
+        {shown.map((r, i) => {
+          const candidates = [...(TECH_HINTS[r.name] || []), r.language, ...(r.topics || [])].filter(Boolean)
+          const techs = []
+          for (const t of candidates) {
+            const tech = resolveTech(t)
+            if (tech && !techs.some((x) => x.name === tech.name)) techs.push(tech)
+          }
+          return (
+            <Reveal key={r.id} delay={(i % 3) * 100}>
+              <SpotlightCard>
+                {r.homepage && <LivePreview homepage={r.homepage} labels={c.repos} />}
+                <span className="tag">{r.language || c.repos.repo}</span>
+                <h3>{r.name.replace(/[-_]/g, ' ')}</h3>
+                <p>{r.description || c.repos.fallback}</p>
+                {techs.length > 0 && (
+                  <ul className="tech-row">
+                    {techs.map((t) => <li key={t.name}><TechIcon name={t.name} /></li>)}
+                  </ul>
+                )}
+                <div className="meta">
+                  {r.language && <span><i className="dot" style={{ background: COLORS[r.language] || '#888' }} />{r.language}</span>}
+                  <span>★ {r.stargazers_count}</span>
+                  <span>{new Date(r.pushed_at).toLocaleDateString(lang === 'pt' ? 'pt-BR' : 'en-US', { month: 'short', year: 'numeric' })}</span>
+                </div>
+                <div className="actions">
+                  <a href={r.html_url} target="_blank" rel="noreferrer">{c.repos.repoLink}</a>
+                  {r.homepage && <a href={r.homepage} target="_blank" rel="noreferrer">{c.repos.demoLink}</a>}
+                </div>
+              </SpotlightCard>
+            </Reveal>
+          )
+        })}
+      </div>
+      {filtered.length > INITIAL_LIMIT && (
+        <button className="repo-expand" type="button" onClick={() => setExpanded((value) => !value)}>
+          {expanded ? c.repos.showLess : c.repos.showMore}
+          <span aria-hidden="true">{expanded ? '−' : '+'}</span>
+        </button>
+      )}
     </div>
   )
 }
