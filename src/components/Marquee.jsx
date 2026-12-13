@@ -1,9 +1,131 @@
-// Faixa infinita de texto
+import { useEffect, useRef } from 'react'
+import { useI18n } from '../i18n'
+import { TECH } from '../techIcons'
+
+const REPEAT = 4 // cópias suficientes para telas largas sem emendas
+const BASE = 90 // px/s
+
+// Faixa infinita de logos: base automática, aceleração pelo scroll,
+// fade nas bordas, spotlight no cursor e pausa no hover (React Bits style)
 export default function Marquee({ items }) {
-  const row = [...items, ...items]
+  const { c } = useI18n()
+  const trackRef = useRef(null)
+  const wrapRef = useRef(null)
+
+  useEffect(() => {
+    const track = trackRef.current
+    const wrap = wrapRef.current
+    if (!track || !wrap) return
+
+    // Com "reduzir movimento" a faixa continua viva, só que mais devagar
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const baseSpeed = reduce ? BASE * 0.55 : BASE
+
+    let x = 0
+    let boost = 0
+    let loop = 0
+    let visible = true
+    let lastY = window.scrollY
+    let lastT = performance.now()
+    let raf = 0
+
+    const measure = () => {
+      const first = track.children[0]
+      const next = track.children[1]
+      loop = first && next ? next.offsetLeft - first.offsetLeft : track.scrollWidth / 2
+    }
+
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(track)
+
+    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting }, { rootMargin: '120px' })
+    io.observe(wrap)
+
+    // Spotlight que acompanha o ponteiro sobre a faixa
+    const move = (e) => {
+      const r = wrap.getBoundingClientRect()
+      wrap.style.setProperty('--mx', `${e.clientX - r.left}px`)
+      wrap.style.setProperty('--my', `${e.clientY - r.top}px`)
+    }
+    const enter = (e) => {
+      if (e.pointerType !== 'mouse') return
+      wrap.style.setProperty('--spot', '1')
+    }
+    const leave = (e) => {
+      if (e.pointerType !== 'mouse') return
+      wrap.style.setProperty('--spot', '0')
+    }
+
+    wrap.addEventListener('pointermove', move)
+    wrap.addEventListener('pointerenter', enter)
+    wrap.addEventListener('pointerleave', leave)
+
+    const tick = (now) => {
+      const dt = Math.min((now - lastT) / 1000, 0.05)
+      lastT = now
+
+      const y = window.scrollY
+      const delta = y - lastY
+      lastY = y
+
+      // Scrollar acelera a faixa; subir a página dá um impulso extra.
+      // Ataque rápido e desaceleração gradual, para o efeito durar.
+      const target = Math.min(Math.abs(delta) * 110, 4000) * (delta < 0 ? 1.5 : 1)
+      const ease = target > boost ? Math.min(1, dt * 16) : Math.min(1, dt * 2.6)
+      boost += (target - boost) * ease
+      if (boost < 0.1) boost = 0
+
+      if (visible && !document.hidden) {
+        x -= (baseSpeed + boost) * dt
+        if (loop > 0) {
+          while (x <= -loop) x += loop
+          while (x > 0) x -= loop
+        }
+        const skew = Math.min(boost * 0.0032, 3)
+        track.style.transform = `translate3d(${x}px,0,0) skewX(${skew}deg)`
+      }
+
+      raf = requestAnimationFrame(tick)
+    }
+
+    raf = requestAnimationFrame(tick)
+
+    return () => {
+      cancelAnimationFrame(raf)
+      ro.disconnect()
+      io.disconnect()
+      wrap.removeEventListener('pointermove', move)
+      wrap.removeEventListener('pointerenter', enter)
+      wrap.removeEventListener('pointerleave', leave)
+      track.style.transform = ''
+    }
+  }, [items.length])
+
+  const techs = items.map((name) => ({ name, ...TECH[name] })).filter((t) => t.Icon)
+
+  const row = Array.from({ length: REPEAT }, (_, set) => (
+    <div className="set" key={set} aria-hidden={set > 0 || undefined}>
+      {techs.map(({ name, Icon, img, color }) => (
+        <span
+          className="tech-logo"
+          key={name}
+          role="img"
+          aria-label={name}
+          title={name}
+          style={{ '--brand': color }}
+        >
+          {img
+            ? <img src={img} alt="" loading="eager" decoding="async" draggable="false" />
+            : <Icon aria-hidden="true" focusable="false" />}
+        </span>
+      ))}
+    </div>
+  ))
+
   return (
-    <div className="marquee" aria-hidden="true">
-      <div className="track">{row.map((t, i) => <span key={i}>{t}<i>✦</i></span>)}</div>
+    <div className="marquee" ref={wrapRef} role="region" aria-label={c.marquee.label}>
+      <div className="track" ref={trackRef}>{row}</div>
     </div>
   )
 }
