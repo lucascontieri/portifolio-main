@@ -19,8 +19,15 @@ export default function Marquee({ items }) {
 
     // Com "reduzir movimento" a faixa continua viva, só que mais devagar
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    const touchScroll = matchMedia('(pointer: coarse)').matches || innerWidth <= 760
     const baseSpeed = reduce ? BASE * 0.55 : BASE
     const boostFactor = reduce ? 0.45 : 1
+    // Touch scroll deltas are larger and burstier than wheel deltas. Keep their impulse small.
+    const scrollSensitivity = touchScroll ? 8 : 32
+    const maxBoost = touchScroll ? 170 : 1000
+    const reverseBoost = touchScroll ? 1 : 1.25
+    const attack = touchScroll ? 6 : 10
+    const release = touchScroll ? 3.2 : 2.4
 
     let x = 0
     let boost = 0
@@ -72,9 +79,9 @@ export default function Marquee({ items }) {
 
       // Scrollar acelera a faixa; subir a página dá um impulso extra.
       // Ataque rápido e desaceleração gradual, para o efeito durar.
-      const target = Math.min(Math.abs(delta) * 32, 1000) * (delta < 0 ? 1.25 : 1) * boostFactor
+      const target = Math.min(Math.abs(delta) * scrollSensitivity, maxBoost) * (delta < 0 ? reverseBoost : 1) * boostFactor
       // Damping exponencial mantém a aceleração independente da taxa de quadros.
-      const ease = 1 - Math.exp(-dt * (target > boost ? 10 : 2.4))
+      const ease = 1 - Math.exp(-dt * (target > boost ? attack : release))
       boost += (target - boost) * ease
       if (boost < 0.1) boost = 0
 

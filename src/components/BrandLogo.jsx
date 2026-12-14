@@ -12,6 +12,7 @@ const BRANDS = [
   { match: 'sao vicente', mark: 'SSVP', src: '/organizations/cnb-ssvp.jpg' },
   { match: 'exército brasileiro', mark: 'EB', domain: 'eb.mil.br' },
   { match: 'exercito brasileiro', mark: 'EB', domain: 'eb.mil.br' },
+  { match: 'brazilian army', mark: 'EB', domain: 'eb.mil.br' },
   { match: 'energeia', mark: 'EN', src: '/organizations/energeia.jpg' },
   { match: 'fatec', mark: 'FATEC', src: '/organizations/fatec-guarulhos.jpg' },
   { match: 'etec', mark: 'ETEC', src: '/organizations/etec.jpg' },
