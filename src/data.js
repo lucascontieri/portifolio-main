@@ -15,7 +15,7 @@ export const stack = ['Java 21', 'Spring Boot', 'TypeScript', 'React', 'Next.js'
 export const content = {
   pt: {
     meta: {
-      title: 'Lucas Contieri — Engenheiro de Software',
+      title: 'Lucas Contieri | Engenheiro de Software',
       description: 'Portfólio de Lucas Contieri: Engenheiro de Software Full Stack (Java, Spring Boot, React, Flutter). Fundador da Contieri Labs.',
     },
     role: 'Engenheiro de Software',
@@ -290,7 +290,7 @@ export const content = {
 
   en: {
     meta: {
-      title: 'Lucas Contieri — Software Engineer',
+      title: 'Lucas Contieri | Software Engineer',
       description: 'Lucas Contieri’s portfolio: Full Stack Software Engineer (Java, Spring Boot, React, Flutter). Founder of Contieri Labs.',
     },
     role: 'Software Engineer',
